@@ -43,6 +43,20 @@ class Evaluation:
 
 
 @dataclass(frozen=True, slots=True)
+class TypingEvaluation:
+    """One frame in free typing: no target, so no hints and no attempt.
+
+    ``counting`` says the frame advanced a hold; ``typed`` is the letter that
+    hold completed, on that one frame.
+    """
+
+    prediction: Prediction
+    counting: bool
+    hold_progress: float
+    typed: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Account:
     """A stored user, as much of one as signing in needs."""
 

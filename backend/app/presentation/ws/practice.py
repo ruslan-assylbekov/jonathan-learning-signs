@@ -16,7 +16,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.application.evaluate_gesture import PracticeSession
+from app.application.evaluate_gesture import PracticeSession, TypingSession
 from app.application.record_attempt import AttemptRecord, Attempts
 from app.domain.gesture.features import Handedness, InvalidLandmarksError, aspect_of
 from app.domain.ports import GestureClassifier, LetterCatalog, TemplateSource, TokenVerifier
@@ -26,6 +26,7 @@ from app.presentation.ws.schemas import (
     ErrorOut,
     EvalOut,
     FrameMessage,
+    LetterOut,
     StartMessage,
     StopMessage,
     SuccessOut,
@@ -123,7 +124,7 @@ class _Conversation:
         self._deps = deps
         self._limiter = FrameRateLimiter(deps.max_fps)
         self._user_id: int | None = None
-        self._session: PracticeSession | None = None
+        self._session: PracticeSession | TypingSession | None = None
         self._attendance: Attendance | None = None
 
     async def run(self) -> None:
@@ -171,21 +172,16 @@ class _Conversation:
             return
 
         if isinstance(message, StartMessage):
-            letter = await self._deps.letters.by_id(message.letter_id)
-            if letter is None:
-                await _fail(self._websocket, "UNKNOWN_LETTER", f"no letter {message.letter_id}")
-                return
-            # Moving on from an unfinished letter is giving up on it.
-            await self.abandon()
-            self._session = await _new_session(message, letter.symbol, self._deps)
-            self._attendance = Attendance(
-                letter_id=letter.id, mode=message.mode, started_at=time.perf_counter()
-            )
+            await self._begin(message)
             return
 
         if isinstance(message, StopMessage):
             await self.abandon()
             self._session = None
+            return
+
+        if isinstance(self._session, TypingSession):
+            await _handle_typing_frame(self._websocket, message, self._session, self._limiter)
             return
 
         if self._session is None or self._attendance is None:
@@ -200,6 +196,31 @@ class _Conversation:
             self._limiter,
             self._attendance,
             self._user_id,
+        )
+
+    async def _begin(self, message: StartMessage) -> None:
+        if message.mode == "type":
+            # Free typing has no target, so nothing to record: switching to it
+            # only gives up on the letter being practised, if any.
+            await self.abandon()
+            self._session = TypingSession(
+                aspect=aspect_of(message.width, message.height),
+                classifier=self._deps.classifier,
+                confidence_threshold=self._deps.confidence_threshold,
+                hold_frames=self._deps.hold_frames,
+            )
+            return
+
+        assert message.letter_id is not None  # StartMessage enforces it outside "type"
+        letter = await self._deps.letters.by_id(message.letter_id)
+        if letter is None:
+            await _fail(self._websocket, "UNKNOWN_LETTER", f"no letter {message.letter_id}")
+            return
+        # Moving on from an unfinished letter is giving up on it.
+        await self.abandon()
+        self._session = await _new_session(message, letter.symbol, self._deps)
+        self._attendance = Attendance(
+            letter_id=letter.id, mode=message.mode, started_at=time.perf_counter()
         )
 
     async def abandon(self) -> None:
@@ -274,6 +295,38 @@ async def _handle_frame(
         )
         attendance.finished = True
         await _record(deps, attendance, user_id, success=True, elapsed_ms=taken_ms)
+
+
+async def _handle_typing_frame(
+    websocket: WebSocket,
+    message: FrameMessage,
+    session: TypingSession,
+    limiter: FrameRateLimiter,
+) -> None:
+    now = time.monotonic()
+    if not limiter.allow(now):
+        return
+
+    began = time.perf_counter()
+    try:
+        evaluation = session.evaluate(
+            message.landmarks,
+            Handedness(message.handedness),
+            mirrored=message.mirrored,
+            at=now,
+        )
+    except InvalidLandmarksError as error:
+        await _fail(websocket, "INVALID_FRAME", str(error))
+        return
+    elapsed_ms = (time.perf_counter() - began) * 1000
+
+    await websocket.send_text(
+        EvalOut.of_typing(
+            evaluation, seq=message.seq, t_client=message.t_client, server_ms=elapsed_ms
+        ).model_dump_json()
+    )
+    if evaluation.typed is not None:
+        await websocket.send_text(LetterOut(symbol=evaluation.typed).model_dump_json())
 
 
 async def _record(

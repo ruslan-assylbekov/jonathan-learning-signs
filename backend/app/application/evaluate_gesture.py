@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from app.domain.entities import Evaluation
+from app.domain.entities import Evaluation, TypingEvaluation
 from app.domain.gesture.features import Handedness, extract_features
 from app.domain.gesture.feedback import LetterTemplate, hints_for
 from app.domain.gesture.stabilizer import Stabilizer
+from app.domain.gesture.typing import LetterTyper
 from app.domain.ports import GestureClassifier
 
 
@@ -78,4 +79,49 @@ class PracticeSession:
             hold_progress=hold.hold_progress,
             succeeded=hold.succeeded,
             hints=hints,
+        )
+
+
+class TypingSession:
+    """Free typing for the life of one connection: letters, not a target.
+
+    The same pipeline as ``PracticeSession`` up to classification; then a
+    ``LetterTyper`` decides when a held letter counts as typed.
+    """
+
+    def __init__(
+        self,
+        *,
+        aspect: float,
+        classifier: GestureClassifier,
+        confidence_threshold: float,
+        hold_frames: int,
+    ) -> None:
+        self._aspect = aspect
+        self._classifier = classifier
+        self._typer = LetterTyper(
+            confidence_threshold=confidence_threshold, hold_frames=hold_frames
+        )
+
+    def evaluate(
+        self,
+        landmarks: Sequence[Sequence[float]],
+        handedness: Handedness,
+        *,
+        mirrored: bool,
+        at: float,
+    ) -> TypingEvaluation:
+        """Judge one frame received at ``at`` (monotonic seconds).
+
+        Raises:
+            InvalidLandmarksError: malformed frame, as in ``PracticeSession``.
+        """
+        features = extract_features(landmarks, handedness, aspect=self._aspect, mirrored=mirrored)
+        prediction = self._classifier.predict(features)
+        state = self._typer.update(prediction.label, prediction.confidence, at=at)
+        return TypingEvaluation(
+            prediction=prediction,
+            counting=state.candidate is not None,
+            hold_progress=state.hold_progress,
+            typed=state.typed,
         )

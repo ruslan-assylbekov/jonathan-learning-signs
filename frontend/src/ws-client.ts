@@ -39,17 +39,32 @@ export interface SuccessMessage {
   readonly time_to_success_ms: number;
 }
 
+/** Free typing: a held letter was typed (sent after that frame's eval). */
+export interface LetterMessage {
+  readonly type: "letter";
+  readonly symbol: string;
+}
+
 export interface ErrorMessage {
   readonly type: "error";
   readonly code: string;
   readonly detail: string;
 }
 
-type ServerMessage = EvalMessage | SuccessMessage | ErrorMessage;
+type ServerMessage = EvalMessage | SuccessMessage | LetterMessage | ErrorMessage;
+
+/**
+ * What a session works on. A target letter, in the modes that practise one
+ * (attempts are recorded under `mode`); or free typing, which has no target.
+ */
+export type SessionTarget =
+  | { readonly mode: "learn" | "practice" | "spell"; readonly letterId: number }
+  | { readonly mode: "type" };
 
 export interface PracticeHandlers {
   onEval(message: EvalMessage, roundTripMs: number): void;
   onSuccess(message: SuccessMessage): void;
+  onLetter(message: LetterMessage): void;
   onError(message: ErrorMessage): void;
   onClose(): void;
 }
@@ -94,6 +109,9 @@ export class PracticeSocket {
         case "success":
           handlers.onSuccess(message);
           break;
+        case "letter":
+          handlers.onLetter(message);
+          break;
         case "error":
           handlers.onError(message);
           break;
@@ -120,12 +138,16 @@ export class PracticeSocket {
   }
 
   /**
-   * Begin a target. Frame size goes here, not in every frame, so the per-frame
-   * payload stays minimal; re-send it whenever the resolution changes
-   * (CLAUDE.md 7).
+   * Begin a target, or free typing. Frame size goes here, not in every frame,
+   * so the per-frame payload stays minimal; re-send it whenever the resolution
+   * changes (CLAUDE.md 7).
    */
-  start(letterId: number, width: number, height: number): void {
-    this.send({ type: "start", mode: "learn", letter_id: letterId, width, height });
+  start(target: SessionTarget, width: number, height: number): void {
+    this.send(
+      target.mode === "type"
+        ? { type: "start", mode: "type", width, height }
+        : { type: "start", mode: target.mode, letter_id: target.letterId, width, height },
+    );
     this.started = true;
     this.lastSentAt = 0;
   }

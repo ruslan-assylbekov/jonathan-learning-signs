@@ -55,7 +55,9 @@ Do not start a lower tier until the tier above works end-to-end.
 11. Horizontal scaling experiment (1 → 2 → 4 API replicas behind Nginx).
 
 **Tier 3 — nice to have / future work**
-12. Spell-a-word mode.
+12. Spell-a-word mode, plus free typing (both done 2026-10-28, brought forward
+    at Ruslan's request ahead of Tier 2): tabs *Spell a word* and *Type* next
+    to *Learn*. See 6.4 and 7.
 13. Motion-based letters (Д Ё З Й Ц Щ Ъ Ь), delivered as a **second tab**:
     a test that mixes dynamic and static letters (requested 2026-10-19).
     Plan, in order:
@@ -260,6 +262,13 @@ carries `width`/`height`; the browser reads `videoWidth`/`videoHeight`.
   `confidence ≥ CONFIDENCE_THRESHOLD` for `HOLD_FRAMES` consecutive frames
   (defaults 0.7 and 10, configurable via env). Any miss resets the counter.
 - `hold_progress = consecutive_hits / HOLD_FRAMES` is sent to the client.
+- **Free typing** (`domain/gesture/typing.py`) has no target: a letter is
+  typed when *any* label holds the same rule (`CONFIDENCE_THRESHOLD`,
+  `HOLD_FRAMES` consecutive frames). To type the same letter twice the hand
+  must let go first: 3 frames that are not that letter, or a 0.5 s pause
+  between frames (the browser sends nothing while no hand is in view).
+  Moving straight to a different letter needs no release. Space, delete and
+  the dynamic letters are buttons and keys in the browser.
 
 ### 6.5 Feedback engine
 - Each letter has `template_angles` (median joint angles of its training
@@ -290,6 +299,7 @@ in the same commit, plus integration tests.
 ```json
 {"type": "auth", "token": "<JWT>"}
 {"type": "start", "mode": "learn", "letter_id": 5, "width": 1280, "height": 720}
+{"type": "start", "mode": "type", "width": 1280, "height": 720}
 {"type": "frame", "seq": 123, "t_client": 1712345678123,
  "handedness": "Right", "mirrored": false,
  "landmarks": [[0.5123, 0.6201, -0.0307], "... 21 items total"]}
@@ -303,6 +313,7 @@ in the same commit, plus integration tests.
  "hints": [{"finger": "index", "code": "BEND_HALFWAY"}],
  "server_ms": 2.1}
 {"type": "success", "letter_id": 5, "time_to_success_ms": 3400}
+{"type": "letter", "symbol": "А"}
 {"type": "error", "code": "INVALID_FRAME", "detail": "..."}
 ```
 
@@ -328,7 +339,14 @@ Rules:
   coarse: joints collapse and frames become invalid (`experiments/bandwidth`).
 - `seq` and `t_client` are echoed so the client can compute round-trip latency.
   `t_client` is opaque to the server; the browser client sends milliseconds
-  since the epoch (`Date.now()`). `mode` is `learn` or `practice`.
+  since the epoch (`Date.now()`). `mode` is `learn`, `practice`, `spell` or
+  `type`.
+- `learn`, `practice` and `spell` practise one target, so `letter_id` is
+  required, and attempts are recorded under that mode. Spelling a word is a
+  `start` per letter, walked by the browser. `type` is free typing: no
+  `letter_id` (sending one is `INVALID_MESSAGE`), no hints, no attempts.
+  Its `eval` reuses `correct` for "this frame advanced a hold", and a typed
+  letter arrives as a `letter` message right after that frame's `eval`.
 - A message that is not JSON, or not valid, gets `INVALID_MESSAGE` and the
   connection stays open. Leaving a letter unfinished — a new `start`, a `stop`,
   or disconnecting after at least one frame — records a failed attempt; a

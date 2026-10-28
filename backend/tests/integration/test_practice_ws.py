@@ -418,3 +418,101 @@ def test_an_unknown_mode_is_refused(socket: WebSocketTestSession) -> None:
     socket.send_json({**start(), "mode": "x" * 40})
 
     assert socket.receive_json()["code"] == "INVALID_MESSAGE"
+
+
+# --- Free typing and spelling ----------------------------------------------
+
+
+def start_typing() -> dict[str, Any]:
+    return {"type": "start", "mode": "type", "width": 1280, "height": 720}
+
+
+def test_a_held_letter_is_typed_once(socket: WebSocketTestSession) -> None:
+    authenticate(socket)
+    socket.send_json(start_typing())
+
+    for seq in range(settings.hold_frames):
+        socket.send_json(frame(seq=seq))
+        assert socket.receive_json()["type"] == "eval"
+    assert socket.receive_json() == {"type": "letter", "symbol": "demo:11111"}
+
+    # Holding on: answered, but not typed again and not counted towards a hold.
+    for seq in range(settings.hold_frames, settings.hold_frames * 2):
+        socket.send_json(frame(seq=seq))
+        answer = socket.receive_json()
+        assert answer["type"] == "eval"
+        assert (answer["correct"], answer["hold_progress"]) == (False, 0.0)
+
+    # The next message is the answer to this, so no stray letter was queued.
+    socket.send_json({"type": "stop"})
+    socket.send_json(frame())
+    assert socket.receive_json()["code"] == "NOT_STARTED"
+
+
+def test_typing_gives_no_hints(socket: WebSocketTestSession) -> None:
+    """There is no target to compare the fingers with."""
+    authenticate(socket)
+    socket.send_json(start_typing())
+    socket.send_json(frame(synthetic.hand(FULLY_BENT)))
+
+    assert socket.receive_json()["hints"] == []
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param({**start_typing(), "letter_id": OPEN_HAND_ID}, id="typing-with-target"),
+        pytest.param(
+            {k: v for k, v in start().items() if k != "letter_id"}, id="learn-without-target"
+        ),
+    ],
+)
+def test_the_target_must_match_the_mode(
+    socket: WebSocketTestSession, payload: dict[str, Any]
+) -> None:
+    authenticate(socket)
+    socket.send_json(payload)
+
+    assert socket.receive_json()["code"] == "INVALID_MESSAGE"
+
+
+def test_typing_records_no_attempts(
+    recorded: RecordingAttempts, socket: WebSocketTestSession
+) -> None:
+    authenticate(socket)
+    socket.send_json(start_typing())
+    for seq in range(settings.hold_frames):
+        socket.send_json(frame(seq=seq))
+        socket.receive_json()
+    socket.receive_json()  # the typed letter
+    socket.send_json({"type": "stop"})
+    socket.send_json(frame())
+    socket.receive_json()
+
+    assert recorded.records == []
+
+
+def test_switching_to_typing_gives_up_the_letter_being_practised(
+    recorded: RecordingAttempts, socket: WebSocketTestSession
+) -> None:
+    authenticate(socket)
+    socket.send_json(start(FIST_ID))
+    socket.send_json(frame())
+    socket.receive_json()
+    socket.send_json(start_typing())
+    socket.send_json(frame())
+    socket.receive_json()
+
+    assert outcomes(recorded) == [(FIST_ID, False)]
+
+
+def test_spelling_records_attempts_under_its_own_mode(
+    recorded: RecordingAttempts, socket: WebSocketTestSession
+) -> None:
+    authenticate(socket)
+    socket.send_json({**start(OPEN_HAND_ID), "mode": "spell"})
+    hold(socket)
+
+    assert [(r.letter_id, r.success, r.mode) for r in recorded.records] == [
+        (OPEN_HAND_ID, True, "spell")
+    ]
