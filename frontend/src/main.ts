@@ -1,6 +1,10 @@
 import "./style.css";
 import { AuthError, register, savedSession, signIn, signOut, type Session } from "./auth";
-import { LearnPage } from "./pages/learn";
+import { isDemoLabel } from "./i18n";
+import { LearnMode } from "./pages/learn";
+import { SpellMode } from "./pages/spell";
+import { fetchLetters, message, type Mode, Stage } from "./pages/stage";
+import { TypeMode } from "./pages/type";
 
 const authForm = byId<HTMLFormElement>("auth");
 const app = byId<HTMLElement>("app");
@@ -11,7 +15,51 @@ function showApp(session: Session): void {
   app.hidden = false;
   account.hidden = false;
   byId<HTMLElement>("account-email").textContent = session.email;
-  void new LearnPage(session.token, () => showSignIn("Your session ended. Please sign in again.")).init();
+  void startModes(session);
+}
+
+async function startModes(session: Session): Promise<void> {
+  const stage = new Stage(session.token, () =>
+    showSignIn("Your session ended. Please sign in again."),
+  );
+
+  let letters;
+  try {
+    letters = await fetchLetters();
+  } catch (error) {
+    byId<HTMLElement>("status").textContent = `Backend unreachable: ${message(error)}`;
+    return;
+  }
+  // Say plainly that these are not sign language yet, so a screenshot of this
+  // screen can never be mistaken for a working RSL recogniser.
+  byId<HTMLElement>("banner").hidden = !letters.some((letter) => isDemoLabel(letter.symbol));
+
+  const modes: Record<string, Mode> = {
+    learn: new LearnMode(stage, letters),
+    spell: new SpellMode(stage, letters),
+    type: new TypeMode(letters),
+  };
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tab")];
+  let current: Mode | null = null;
+
+  const open = (name: string): void => {
+    const mode = modes[name];
+    if (!mode || mode === current) return;
+    current?.leave();
+    for (const tab of tabs) {
+      const selected = tab.dataset.mode === name;
+      tab.setAttribute("aria-selected", String(selected));
+      byId<HTMLElement>(`panel-${tab.dataset.mode}`).hidden = !selected;
+    }
+    current = mode;
+    mode.enter();
+    // The socket follows the tab: the server now works for this mode.
+    stage.use(mode);
+  };
+  for (const tab of tabs) tab.addEventListener("click", () => open(tab.dataset.mode ?? ""));
+
+  open("learn");
+  stage.enable();
 }
 
 function showSignIn(reason = ""): void {

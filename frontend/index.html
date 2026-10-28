@@ -40,6 +40,12 @@
       camera, the overlay and the feedback loop.
     </p>
 
+    <nav class="tabs" role="tablist" aria-label="Mode">
+      <button class="tab" type="button" role="tab" data-mode="learn" aria-selected="true">Learn</button>
+      <button class="tab" type="button" role="tab" data-mode="spell" aria-selected="false">Spell a word</button>
+      <button class="tab" type="button" role="tab" data-mode="type" aria-selected="false">Type</button>
+    </nav>
+
     <main>
       <section class="stage">
         <div class="video-wrap">
@@ -48,18 +54,56 @@
         </div>
         <div class="row">
           <button id="start" disabled>Start camera</button>
-          <label for="target">Target</label>
-          <select id="target"></select>
+          <span class="muted">Detected: <span id="detected">–</span></span>
         </div>
         <p id="stats" class="stats"></p>
       </section>
 
-      <aside class="panel">
+      <aside id="panel-learn" class="panel" role="tabpanel">
+        <div class="row tight">
+          <label for="target">Target</label>
+          <select id="target"></select>
+        </div>
         <h2 id="feedback">Show your hand to the camera.</h2>
         <p id="target-detail" class="muted"></p>
         <div class="meter"><div id="hold-bar"></div></div>
-        <ul id="hints"></ul>
-        <p class="muted">Detected: <span id="detected">–</span></p>
+        <ul id="hints" class="hints"></ul>
+      </aside>
+
+      <aside id="panel-spell" class="panel" role="tabpanel" hidden>
+        <div class="row tight">
+          <label for="word">Word</label>
+          <select id="word"></select>
+        </div>
+        <form id="custom-word" class="row">
+          <input id="custom-word-input" type="text" maxlength="24" placeholder="or your own word"
+                 autocomplete="off" />
+          <button type="submit">Use</button>
+        </form>
+        <div id="word-letters" class="word" aria-live="polite"></div>
+        <h2 id="spell-feedback"></h2>
+        <div class="meter"><div id="spell-hold-bar"></div></div>
+        <ul id="spell-hints" class="hints"></ul>
+        <p id="spell-note" class="muted"></p>
+      </aside>
+
+      <aside id="panel-type" class="panel" role="tabpanel" hidden>
+        <div id="typed" class="typed" aria-live="polite"></div>
+        <p class="muted">Holding: <span id="type-candidate">–</span></p>
+        <div class="meter"><div id="type-hold-bar"></div></div>
+        <div class="row">
+          <button id="type-space" type="button">Space</button>
+          <button id="type-backspace" type="button">⌫ Delete</button>
+          <button id="type-clear" type="button">Clear</button>
+          <button id="type-copy" type="button">Copy</button>
+        </div>
+        <p class="muted">Not recognised from the camera yet, tap to add:</p>
+        <div id="type-extra" class="keys"></div>
+        <p class="muted">
+          Hold a letter until the bar fills. To type the same letter twice, relax
+          your hand or move it out of view, then show it again. Space and
+          Backspace work on the keyboard too.
+        </p>
       </aside>
     </main>
     </div>

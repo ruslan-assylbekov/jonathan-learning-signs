@@ -17,13 +17,16 @@ Course project for CSCI 436 Introduction to Cloud Computing. See
   Full report in [experiments/models/eval-v2.md](experiments/models/eval-v2.md).
   Dynamic letters (Д Ё З Й Ц Щ Ъ Ь) are out of scope; see
   [docs/alphabet.md](docs/alphabet.md).
-- **App:** sign-in, Learn mode with camera, skeleton overlay, hold meter and
-  per-finger hints; attempts and progress are stored per account.
+- **App:** sign-in and three tabs over one camera session. *Learn*: one
+  letter at a time, skeleton overlay, hold meter and per-finger hints.
+  *Spell a word*: the letters of a word in turn. *Type*: sign letters and
+  they appear as text. Attempts and progress are stored per account.
 - **Deployment:** live at <https://bukva-learning.duckdns.org> — Docker
   Compose on an Azure `B2ats v2` VM (2 vCPU, 1 GiB, free tier), Let's Encrypt
   TLS, updated with `deploy/scripts/deploy.sh`. See [deploy/README.md](deploy/README.md).
-- **Not yet measured:** accuracy on webcam recordings (domain shift), and the
-  bandwidth, latency and load experiments (CLAUDE.md 16).
+- **Measured:** bandwidth, latency and load, locally and on Azure; see
+  [experiments/](experiments/). **Not yet measured:** accuracy on webcam
+  recordings (domain shift), and horizontal scaling.
 
 ## Running it locally
 

@@ -138,14 +138,14 @@ button:disabled {
   margin: 12px 0;
 }
 
-#hold-bar {
+.meter > div {
   height: 100%;
   width: 0;
   background: var(--ok);
   transition: width 0.08s linear;
 }
 
-#hints {
+.hints {
   margin: 0;
   padding-left: 1.2em;
   color: var(--warn);
@@ -191,4 +191,101 @@ button:disabled {
 
 .fix {
   color: var(--warn);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+}
+
+.row.tight {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.panel input[type="text"] {
+  background: #0d1117;
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Spell a word: one box per letter. */
+.word {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.word span {
+  min-width: 2.2em;
+  padding: 6px 0;
+  text-align: center;
+  font-size: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.word .current {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+
+.word .done {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+/* Letters the model cannot see yet: filled in for the learner, and marked so. */
+.word .skipped {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+/* Free typing. */
+.typed {
+  min-height: 3.2em;
+  padding: 10px 12px;
+  background: #0d1117;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 1.6rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.typed::after {
+  content: "▏";
+  color: var(--accent);
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.keys button {
+  min-width: 2.6em;
 }
