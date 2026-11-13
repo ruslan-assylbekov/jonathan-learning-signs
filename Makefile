@@ -4,6 +4,11 @@
 # Hint templates shipped with the repository; rebuilt by `make templates`.
 TEMPLATES ?= ../ml/artifacts/templates-v2.json
 
+# Ports for local development; override when another app holds one, e.g.
+# `make -j2 dev web API_PORT=8020 WEB_PORT=5181` runs both at once.
+API_PORT ?= 8000
+WEB_PORT ?= 5173
+
 # --- running the app ---------------------------------------------------------
 
 setup:            ## database up, schema migrated, shipped hint templates loaded
@@ -11,11 +16,11 @@ setup:            ## database up, schema migrated, shipped hint templates loaded
 	cd backend && uv run alembic upgrade head
 	cd backend && uv run python -m app.infrastructure.db.load_templates $(TEMPLATES)
 
-dev: setup        ## the API on :8000, reloading on change
-	cd backend && uv run uvicorn app.main:app --reload --port 8000
+dev: setup        ## the API on :$(API_PORT), reloading on change
+	cd backend && uv run uvicorn app.main:app --reload --port $(API_PORT)
 
-web:              ## the frontend on :5173 (run alongside `make dev`)
-	cd frontend && npm install && npm run vendor && npm run dev
+web:              ## the frontend on :$(WEB_PORT) (run alongside `make dev`)
+	cd frontend && npm install && npm run vendor 		&& API_PORT=$(API_PORT) npm run dev -- --port $(WEB_PORT) --strictPort
 
 # --- quality -----------------------------------------------------------------
 
