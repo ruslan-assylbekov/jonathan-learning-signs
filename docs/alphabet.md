@@ -53,3 +53,13 @@ target simply counts as a miss.
 
 Those 105 clips exist only under `trimmed/`, which is why the annotation table
 has 3,862 rows while `original/` holds the 3,757 the paper counts.
+
+## Reference drawings
+
+The app shows a line drawing of the letter being practised
+(`frontend/public/signs/<letter>.png`, 33 files). They are cut from one alphabet
+chart supplied by Ruslan with `scripts/crop_signs.py`; arrows on Д, Ё, З, Й, Ц,
+Щ, Ъ, Ь are the chart's own movement marks.
+
+TODO: record the chart's original source and its licence here. The drawings are
+served publicly with the site and committed to the repository.

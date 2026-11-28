@@ -7,7 +7,7 @@
 
 import { demoExtendedFingers, hintText, targetName } from "../i18n";
 import type { EvalMessage, Hint, SessionTarget } from "../ws-client";
-import { element, fill, listHints, say, type Letter, type Mode, type Stage } from "./stage";
+import { element, fill, listHints, say, showSign, type Letter, type Mode, type Stage } from "./stage";
 
 /** How long a passed letter stays on screen before the next one. */
 const ADVANCE_MS = 900;
@@ -18,6 +18,7 @@ export class LearnMode implements Mode {
   private readonly detail = element<HTMLElement>("target-detail");
   private readonly holdBar = element<HTMLElement>("hold-bar");
   private readonly hintList = element<HTMLElement>("hints");
+  private readonly sign = element<HTMLImageElement>("sign-learn");
 
   private hints: Hint[] = [];
   private correct = false;
@@ -118,6 +119,7 @@ export class LearnMode implements Mode {
 
   private drawTargetHint(): void {
     const symbol = this.letter?.symbol ?? "";
+    showSign(this.sign, symbol);
     const extended = demoExtendedFingers(symbol);
     const names = ["thumb", "index", "middle", "ring", "little"];
     this.detail.textContent = extended

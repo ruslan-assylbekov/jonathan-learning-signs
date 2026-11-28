@@ -9,7 +9,7 @@
 
 import { hintText, targetName } from "../i18n";
 import type { EvalMessage, Hint, SessionTarget } from "../ws-client";
-import { element, fill, listHints, say, type Letter, type Mode, type Stage } from "./stage";
+import { element, fill, listHints, say, showSign, type Letter, type Mode, type Stage } from "./stage";
 
 /** Everyday words written with the static letters only (docs/alphabet.md). */
 const WORDS = [
@@ -53,6 +53,7 @@ export class SpellMode implements Mode {
   private readonly holdBar = element<HTMLElement>("spell-hold-bar");
   private readonly hintList = element<HTMLElement>("spell-hints");
   private readonly note = element<HTMLElement>("spell-note");
+  private readonly sign = element<HTMLImageElement>("sign-spell");
 
   private readonly bySymbol: Map<string, Letter>;
   private slots: Slot[] = [];
@@ -158,6 +159,7 @@ export class SpellMode implements Mode {
     if (!this.slots.some((slot) => slot.letter)) {
       this.index = this.slots.length;
       this.draw();
+      this.showCurrentSign();
       say(this.feedback, symbols.length ? "No letter here can be signed yet." : "Type a word.");
       this.stage.retarget();
       return;
@@ -175,6 +177,7 @@ export class SpellMode implements Mode {
     fill(this.holdBar, 0);
     listHints(this.hintList, []);
     this.draw();
+    this.showCurrentSign();
 
     if (index >= this.slots.length) {
       say(this.feedback, "Word done!", "good");
@@ -193,6 +196,11 @@ export class SpellMode implements Mode {
   private prompt(): void {
     const slot = this.slots[this.index];
     if (slot) say(this.feedback, `Show: ${targetName(slot.symbol)}`);
+  }
+
+  /** The drawing follows the letter being signed; none once the word is done. */
+  private showCurrentSign(): void {
+    showSign(this.sign, this.slots[this.index]?.letter ? this.slots[this.index]?.symbol : null);
   }
 
   private draw(): void {

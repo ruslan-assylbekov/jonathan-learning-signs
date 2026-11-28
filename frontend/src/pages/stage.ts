@@ -9,7 +9,7 @@
 
 import type { HandLandmarker } from "@mediapipe/tasks-vision";
 import { startCamera, type CameraStream } from "../camera";
-import { errorText, targetName } from "../i18n";
+import { errorText, isDemoLabel, targetName } from "../i18n";
 import { createLandmarker, detectHand, type DetectedHand } from "../landmarker";
 import { clearOverlay, drawHand, resizeOverlay } from "../overlay";
 import {
@@ -226,6 +226,21 @@ export class Stage {
 export function say(target: HTMLElement, text: string, tone: "good" | "fix" | "" = ""): void {
   target.textContent = text;
   target.className = tone;
+}
+
+/**
+ * Show the reference drawing of a letter (public/signs/), or nothing when
+ * there is none: a stub gesture, or a letter without a file.
+ */
+export function showSign(image: HTMLImageElement, symbol: string | null | undefined): void {
+  if (!symbol || isDemoLabel(symbol)) {
+    image.hidden = true;
+    return;
+  }
+  image.onerror = () => (image.hidden = true);
+  image.onload = () => (image.hidden = false);
+  image.alt = `How to sign ${symbol}`;
+  image.src = `/signs/${encodeURIComponent(symbol)}.png`;
 }
 
 /** Fill a hold meter: 0 to 1. */

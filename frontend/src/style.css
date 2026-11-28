@@ -263,6 +263,19 @@ button:disabled {
   color: var(--muted);
 }
 
+/* The reference drawing of the letter to show. White, because the drawings are
+   black line art on white and would vanish on the dark theme. */
+.sign {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  background: #fff;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
 /* Free typing. */
 .typed {
   min-height: 3.2em;
