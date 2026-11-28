@@ -6,14 +6,13 @@ services:
       # Inside the network the services answer to their service names, which is
       # not what the host-side .env says.
       DATABASE_URL: postgresql+asyncpg://sign:sign@postgres:5432/sign
-      REDIS_URL: redis://redis:6379/0
       # The image is built from backend/ only, so the model is mounted in.
       # Without it the app falls back to the stub -- /health says so.
       MODEL_PATH: /srv/ml/artifacts/model-v2.joblib
     volumes:
       - ./ml/artifacts:/srv/ml/artifacts:ro
     ports: ["8000:8000"]
-    depends_on: [postgres, redis]
+    depends_on: [postgres]
   postgres:
     image: postgres:16
     environment:
@@ -22,8 +21,5 @@ services:
       POSTGRES_DB: sign
     volumes: [pgdata:/var/lib/postgresql/data]
     ports: ["5432:5432"]
-  redis:
-    image: redis:7
-    ports: ["6379:6379"]
 volumes:
   pgdata:

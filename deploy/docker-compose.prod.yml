@@ -43,7 +43,6 @@ services:
         condition: service_completed_successfully
     environment: &api-env
       DATABASE_URL: postgresql+asyncpg://sign:${POSTGRES_PASSWORD:?set in deploy/.env}@postgres:5432/sign
-      REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:?set in deploy/.env}
       JWT_TTL_MIN: ${JWT_TTL_MIN:-120}
       # Which artifacts to serve; bump both when a new model is trained.
@@ -92,10 +91,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    restart: unless-stopped
-
-  redis:
-    image: redis:7
     restart: unless-stopped
 
 volumes:

@@ -96,7 +96,7 @@ reference.
 | Layer | Choice |
 |---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.x (async, asyncpg), Alembic |
-| DB / cache | PostgreSQL 16, Redis 7 |
+| DB | PostgreSQL 16. (Redis 7 was in the stack unused until 2026-11-29 and was removed; add it back only for a real use, e.g. shared state across API replicas.) |
 | ML | MediaPipe Tasks (Python, for dataset extraction/collection), OpenCV, NumPy, pandas, pyarrow (Parquet), scikit-learn, joblib |
 | Frontend | Vite + TypeScript (vanilla, no framework), `@mediapipe/tasks-vision`, Canvas API |
 | Infra | Docker, Docker Compose, Nginx, Let's Encrypt (certbot), DuckDNS |
@@ -140,7 +140,6 @@ sign-assistant/
 │   │   ├── infrastructure/
 │   │   │   ├── db/               # SQLAlchemy models + repositories
 │   │   │   ├── ml/               # model loader implementing the classifier port
-│   │   │   ├── cache/            # Redis
 │   │   │   └── metrics.py        # Prometheus metrics
 │   │   ├── presentation/
 │   │   │   ├── api/              # REST routers + Pydantic schemas
@@ -197,7 +196,7 @@ sign-assistant/
 
 - Dependencies point **inward only**:
   `presentation → application → domain`, `infrastructure → application/domain`.
-- `domain/` imports nothing from FastAPI, SQLAlchemy, Redis, Pydantic,
+- `domain/` imports nothing from FastAPI, SQLAlchemy, Pydantic,
   scikit-learn or joblib. Only stdlib + NumPy.
 - `application/` depends on interfaces from `domain/ports.py`, never on
   concrete infrastructure classes. Wiring happens in `main.py` (DI via
@@ -471,7 +470,7 @@ the WebSocket rather than `POST /attempts`; `/practice/next`, `/samples` and
 All config via environment variables (pydantic-settings), see `.env.example`:
 
 ```
-DATABASE_URL, REDIS_URL, JWT_SECRET, JWT_TTL_MIN,
+DATABASE_URL, JWT_SECRET, JWT_TTL_MIN,
 MODEL_PATH, CONFIDENCE_THRESHOLD=0.7, HOLD_FRAMES=10,
 MAX_FPS_PER_CONN=30, CORS_ORIGINS, LOG_LEVEL,
 DEV_AUTH=false   (local only: any token is accepted as one dev account)
@@ -492,7 +491,7 @@ Never commit `.env`, secrets, SSH keys or certificates.
 Run from Git Bash or WSL on Windows (Makefile targets).
 
 ```
-make setup        # postgres + redis, migrations, shipped hint templates
+make setup        # postgres, migrations, shipped hint templates
 make dev          # setup, then the API on :8000 with reload
 make web          # frontend on :5173 (vendor MediaPipe, vite dev server)
 make test         # pytest (unit + integration)
@@ -530,7 +529,7 @@ make loadtest     # experiments/loadtest against LOADTEST_HOST (default: the Azu
 ## 14. Deployment (Azure)
 
 Production = `deploy/docker-compose.prod.yml` on an Azure Ubuntu VM:
-nginx, api, postgres, redis, prometheus, grafana. Step-by-step in
+nginx, api, postgres, certbot; prometheus and grafana under the `monitoring` profile. Step-by-step in
 `deploy/README.md`.
 
 Known pitfalls — check these first when something does not work:

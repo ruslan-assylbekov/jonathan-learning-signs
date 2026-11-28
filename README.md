@@ -35,14 +35,14 @@ and Node 20+.
 
 ```bash
 cp .env.example .env     # local defaults; DEV_AUTH=true is for local use only
-make dev                 # Postgres + Redis, migrations, hint templates, API on :8000
+make dev                 # Postgres, migrations, hint templates, API on :8000
 make web                 # in a second terminal: frontend on :5173
 ```
 
 Without `make`, the same steps:
 
 ```bash
-docker compose up -d postgres redis
+docker compose up -d postgres
 cd backend && uv sync
 uv run alembic upgrade head
 uv run python -m app.infrastructure.db.load_templates ../ml/artifacts/templates-v2.json
@@ -65,7 +65,7 @@ practised but no per-finger hints appear.
 ## Checks
 
 ```bash
-docker compose up -d postgres redis   # the integration tests need it
+docker compose up -d postgres         # the integration tests need it
 make test                             # pytest: unit + integration
 make lint                             # ruff, mypy (strict), tsc
 cd frontend && npm run build          # type-checks, then bundles

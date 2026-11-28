@@ -2,7 +2,7 @@
 
 One Ubuntu VM running the whole stack with Docker Compose: nginx (TLS,
 static site, WebSocket proxy), the API, a one-shot migration job, Postgres,
-Redis, and certbot for renewals. See CLAUDE.md 14 for the pitfalls.
+and certbot for renewals. See CLAUDE.md 14 for the pitfalls.
 
 Running at <https://bukva-learning.duckdns.org> since 2026-10-18 on a
 `B2ats v2` VM (836 MiB usable RAM after Azure's reservation). Checked there:
@@ -36,7 +36,7 @@ whole month, so one of them can run around the clock at no cost.
 
 1 GiB is enough. Measured on the production stack with 10 concurrent practice
 sessions streaming real frames (`docker stats`, 2026-10-19): API 130 MiB,
-Postgres 58 MiB, nginx 24 MiB, certbot 7 MiB, Redis 5 MiB — about 225 MiB,
+Postgres 58 MiB, nginx 24 MiB, certbot 7 MiB, Redis 5 MiB (since removed: nothing used it) — about 225 MiB,
 leaving room for Ubuntu and Docker. Building the images on the VM is the
 tight part; `bootstrap.sh` adds 2 GB of swap for it. Not yet measured: the
 build's peak memory on a real 1 GiB VM.

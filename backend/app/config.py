@@ -13,7 +13,6 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(_ROOT / ".env", ".env"), extra="ignore")
 
     database_url: str = "postgresql+asyncpg://sign:sign@localhost:5432/sign"
-    redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = "change-me"
     jwt_ttl_min: int = 60
     model_path: str = "ml/artifacts/model-v2.joblib"

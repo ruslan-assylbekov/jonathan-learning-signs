@@ -60,13 +60,13 @@ uv run --project backend --group ml python experiments/loadtest/analyze.py
 ```
 
 Local baseline: the production API image on its own, against the dev
-Postgres and Redis (`make setup`), without nginx or TLS:
+Postgres (`make setup`), without nginx or TLS:
 
 ```bash
 docker run -d --rm --name loadtest-api --network sign_learning_default \
     -p 127.0.0.1:8002:8000 \
     -e DATABASE_URL=postgresql+asyncpg://sign:sign@postgres:5432/sign \
-    -e REDIS_URL=redis://redis:6379/0 -e JWT_SECRET=<any 32+ characters> \
+    -e JWT_SECRET=<any 32+ characters> \
     -e MODEL_PATH=/srv/ml/artifacts/model-v2.joblib \
     -v "$PWD/ml/artifacts:/srv/ml/artifacts:ro" sign-assistant-api:latest
 uv run --project backend --group ml python experiments/loadtest/run.py \

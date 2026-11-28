@@ -12,7 +12,7 @@ WEB_PORT ?= 5173
 # --- running the app ---------------------------------------------------------
 
 setup:            ## database up, schema migrated, shipped hint templates loaded
-	docker compose up -d postgres redis
+	docker compose up -d postgres
 	cd backend && uv run alembic upgrade head
 	cd backend && uv run python -m app.infrastructure.db.load_templates $(TEMPLATES)
 

@@ -22,7 +22,7 @@ foreach ($port in $ApiPort, $WebPort) {
     }
 }
 
-# Docker Desktop must be up for Postgres and Redis.
+# Docker Desktop must be up for Postgres.
 cmd /c "docker info >nul 2>&1"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Starting Docker Desktop..."
@@ -36,7 +36,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Database..."
-docker compose up -d postgres redis
+docker compose up -d postgres
 Push-Location backend
 try {
     # Postgres needs a moment after its container starts.
