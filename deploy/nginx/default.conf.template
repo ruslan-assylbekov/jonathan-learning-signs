@@ -63,9 +63,30 @@ server {
     location /mediapipe/ {
         expires 30d;
         add_header Cache-Control "public";
+        # A location with its own add_header drops the server-level ones, so
+        # they are repeated here.
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options nosniff always;
     }
 
+    # Vite names bundles by content hash, so a file here never changes.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        # A location with its own add_header drops the server-level ones, so
+        # they are repeated here.
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # index.html names the current bundles. Without this header browsers cache
+    # it heuristically and keep running the previous release after a deploy.
     location / {
         try_files $uri /index.html;
+        add_header Cache-Control "no-cache" always;
+        # A location with its own add_header drops the server-level ones, so
+        # they are repeated here.
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options nosniff always;
     }
 }
