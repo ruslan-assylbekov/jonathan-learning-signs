@@ -276,6 +276,12 @@ button:disabled {
   object-fit: contain;
 }
 
+/* "Hide pictures": the learner has the letters memorised, or wants a clear
+   panel. A class on <body> so it covers every tab's drawing at once. */
+.signs-off .sign {
+  display: none;
+}
+
 /* Free typing. */
 .typed {
   min-height: 3.2em;

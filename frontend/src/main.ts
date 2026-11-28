@@ -57,9 +57,40 @@ async function startModes(session: Session): Promise<void> {
     stage.use(mode);
   };
   for (const tab of tabs) tab.addEventListener("click", () => open(tab.dataset.mode ?? ""));
+  setupSignToggle();
 
   open("learn");
   stage.enable();
+}
+
+const SIGNS_HIDDEN_KEY = "signs-hidden";
+
+/** The "Hide pictures" button; the choice is remembered in this browser. */
+function setupSignToggle(): void {
+  const button = byId<HTMLButtonElement>("toggle-signs");
+  const apply = (hidden: boolean): void => {
+    document.body.classList.toggle("signs-off", hidden);
+    button.textContent = hidden ? "Show pictures" : "Hide pictures";
+    button.setAttribute("aria-pressed", String(hidden));
+  };
+
+  let hidden = false;
+  try {
+    hidden = localStorage.getItem(SIGNS_HIDDEN_KEY) === "1";
+  } catch {
+    // Storage can be blocked (private window); the button still works.
+  }
+  apply(hidden);
+
+  button.addEventListener("click", () => {
+    hidden = !hidden;
+    apply(hidden);
+    try {
+      localStorage.setItem(SIGNS_HIDDEN_KEY, hidden ? "1" : "0");
+    } catch {
+      // Not remembered this time; nothing else depends on it.
+    }
+  });
 }
 
 function showSignIn(reason = ""): void {
